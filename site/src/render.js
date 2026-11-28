@@ -83,7 +83,9 @@ export function renderResult(container, result, { onEdit } = {}) {
   const link = `${location.origin}${location.pathname}?d=${encodeURIComponent(result.domain)}`;
   const copyLink = el("button", { type: "button", class: "btn", text: "Copy link to this check" });
   copyLink.addEventListener("click", () => copyText(link, copyLink));
-  const edit = el("button", { type: "button", class: "btn btn-solid", text: result.file ? "Fix it in the generator" : "Write one now" });
+  // What the button does depends on the result: nothing to fix on a good file.
+  const label = !result.file ? "Write one now" : result.verdict === "good" ? "Edit or renew it" : "Fix it in the generator";
+  const edit = el("button", { type: "button", class: result.verdict === "good" ? "btn" : "btn btn-solid", text: label });
   edit.addEventListener("click", () => onEdit && onEdit(result));
   container.append(
     verdictCard(result),

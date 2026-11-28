@@ -43,6 +43,8 @@ async function checkDomain(page, domain) {
 test("a good file reads as set up correctly, and the link to the check works", async () => {
   const { page, ctx } = await openPage();
   assert.equal(await checkDomain(page, "https://GOOD.example.com/"), "Set up correctly");
+  assert.equal(await page.locator("text=Fix it in the generator").count(), 0, "nothing to fix on a good file");
+  assert.equal(await page.locator("text=Edit or renew it").count(), 1);
   assert.equal(await page.inputValue("#domain"), "good.example.com");
   assert.match(page.url(), /\?d=good\.example\.com$/);
   assert.match(await page.textContent("pre.file"), /Contact: mailto:security@good\.example\.com/);
@@ -58,6 +60,7 @@ test("a good file reads as set up correctly, and the link to the check works", a
 test("no file, a site that answers every path with its home page, an expired file, a broken file", async () => {
   const { page, ctx } = await openPage();
   assert.equal(await checkDomain(page, "none.example.com"), "No security.txt yet");
+  assert.equal(await page.locator("text=Write one now").count(), 1);
   assert.equal(await checkDomain(page, "spa.example.com"), "No security.txt yet");
   assert.match(await page.textContent("#results"), /web page, not a security\.txt file/);
   assert.equal(await checkDomain(page, "old.example.com"), "Out of date");
