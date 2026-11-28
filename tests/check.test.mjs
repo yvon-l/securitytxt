@@ -74,7 +74,9 @@ test("expires: past, too far, soon, bad format, twice", () => {
   const far = run("Contact: mailto:a@x.example.com\nExpires: 2029-01-01T00:00:00Z\n");
   assert.ok(titles(far).includes("Expires is more than a year away"));
   assert.equal(far.verdict, "good", "a long expiry is worth tidying, not a gap");
-  assert.ok(titles(run("Contact: mailto:a@x.example.com\nExpires: 2026-12-05T00:00:00Z\n")).includes("Expires soon"));
+  assert.ok(titles(run("Contact: mailto:a@x.example.com\nExpires: 2026-12-03T00:00:00Z\n")).includes("Expires soon"));
+  const monthly = run("Contact: mailto:a@x.example.com\nExpires: 2026-12-28T00:19:43z\n");
+  assert.equal(monthly.verdict, "good", "a file renewed every month is fine with a few weeks left");
   assert.ok(titles(run("Contact: mailto:a@x.example.com\nExpires: 01/06/2027\n")).includes("Expires isn't a valid date"));
   assert.ok(titles(run("Contact: mailto:a@x.example.com\nExpires: 2027-06-01T00:00:00Z\nExpires: 2027-07-01T00:00:00Z\n")).includes("Expires appears more than once"));
   assert.equal(parseExpires("2027-06-01T00:00:00+02:00").toISOString(), "2027-05-31T22:00:00.000Z");
