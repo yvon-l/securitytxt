@@ -45,6 +45,7 @@ test("a good file reads as set up correctly, and the link to the check works", a
   assert.equal(await checkDomain(page, "https://GOOD.example.com/"), "Set up correctly");
   assert.equal(await page.locator("text=Fix it in the generator").count(), 0, "nothing to fix on a good file");
   assert.equal(await page.locator("text=Edit or renew it").count(), 1);
+  assert.equal(await page.locator(".chip", { hasText: /^Fix$/ }).count(), 0, "a good file shows no Fix chips");
   assert.equal(await page.inputValue("#domain"), "good.example.com");
   assert.match(page.url(), /\?d=good\.example\.com$/);
   assert.match(await page.textContent("pre.file"), /Contact: mailto:security@good\.example\.com/);

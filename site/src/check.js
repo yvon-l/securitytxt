@@ -57,6 +57,7 @@ function whatHappened(a) {
   if (a.error === "too-many-redirects") return "redirected too many times";
   if (a.status === 200) return "answered with a web page, not a security.txt file";
   if (a.status === 404) return "answered 404, not found";
+  if (a.status >= 500) return `answered with a server error (${a.status})`;
   return `answered ${a.status}`;
 }
 
@@ -192,7 +193,7 @@ export function check(result, now = new Date()) {
   if (broken) { verdict = "risk"; label = "Not valid yet"; line = "The file is there, but tools that read security.txt will reject it until the problems below are fixed."; }
   else if (expired) { verdict = "risk"; label = "Out of date"; line = "The file is valid but has expired, so researchers may treat it as stale."; }
   else if (work) { verdict = "work"; label = "Works, with gaps"; line = "Researchers can reach you, but a few things should be fixed."; }
-  else { verdict = "good"; label = "Set up correctly"; line = tidy ? "Researchers know how to reach you. A couple of small things are worth tidying." : "Researchers know how to reach you, and the file follows the standard."; }
+  else { verdict = "good"; label = "Set up correctly"; line = tidy ? "Researchers know how to reach you. There's a small thing or two worth tidying." : "Researchers know how to reach you, and the file follows the standard."; }
 
   return { domain, verdict, label, line, findings, file, parsed };
 }
