@@ -84,7 +84,7 @@ test("refuses requests made from another site's page", async () => {
 });
 
 test("the function refuses every IP form and private suffix itself, not only the page", async () => {
-  for (const d of ["0x7f000001", "0x7f.0.0.1", "2130706433", "017700000001", "127.1", "[::1]", "::ffff:7f00:1", "169.254.169.254", "fd00::1", "kubernetes.default.svc", "printer.home.arpa", "x.onion", "a.localdomain", "EXAMPLE.com.", "exa mple.com", "example.com/../x", "example.com?x", "example.com#x"]) {
+  for (const d of ["0x7f000001", "0x7f.0.0.1", "2130706433", "017700000001", "127.1", "[::1]", "::ffff:7f00:1", "169.254.169.254", "fd00::1", "kubernetes.default.svc", "169.254.169.254.nip.io", "10-0-0-1.sslip.io", "app.lvh.me", "printer.home.arpa", "x.onion", "a.localdomain", "EXAMPLE.com.", "exa mple.com", "example.com/../x", "example.com?x", "example.com#x"]) {
     const asked = [];
     const { status } = await call(d, {}, asked);
     assert.equal(status, 400, d);
