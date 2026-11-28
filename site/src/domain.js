@@ -3,7 +3,7 @@
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 // Names that are never on the public internet.
-const PRIVATE_SUFFIXES = ["localhost", "local", "internal", "intranet", "lan", "home", "corp", "home.arpa", "arpa", "test", "example", "invalid", "onion"];
+const PRIVATE_SUFFIXES = ["localhost", "local", "localdomain", "internal", "intranet", "lan", "home", "corp", "svc", "home.arpa", "arpa", "test", "example", "invalid", "onion"];
 
 // Turn what someone typed or pasted ("https://Example.com/path", "example.com.")
 // into a bare lower-case host name, or null if it isn't one we can check.
@@ -16,6 +16,11 @@ export function cleanDomain(input) {
   if (s.includes("@")) return null;
   if (s.includes(":")) return null; // a port, or an IPv6 address
   s = s.replace(/\.$/, "");
+  // A name with accents (bücher.de) is looked up in DNS as punycode (xn--bcher-kva.de).
+  if (/[^\x00-\x7f]/.test(s)) {
+    if (/[\s\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/.test(s)) return null;
+    try { s = new URL(`https://${s}/`).hostname; } catch { return null; }
+  }
   return isCheckable(s) ? s : null;
 }
 

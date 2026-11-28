@@ -61,7 +61,7 @@ test("missing Contact or Expires is not valid", () => {
 });
 
 test("contacts: mailto, tel and https are fine; bare emails and http are not", () => {
-  const r = run("Contact: security@x.example.com\nContact: http://x.example.com/report\nContact: tel:+15551234567\nContact: https://x.example.com/r\nContact: phone me\nExpires: 2027-06-01T00:00:00Z\n");
+  const r = run("Contact: security@x.example.com\nContact: http://x.example.com/report\nContact: tel:+15551234567\nContact: https://x.example.com/r\nContact: phone\nExpires: 2027-06-01T00:00:00Z\n");
   const t = titles(r);
   assert.ok(t.includes("Contact is missing mailto:"));
   assert.ok(t.includes("Contact page isn't https"));
@@ -151,4 +151,37 @@ test("this site's own security.txt is valid and not about to expire", () => {
   const r = check({ domain: "securitytxt.kimberly-wood.com", attempts: [{ ...ok(text), url: "https://securitytxt.kimberly-wood.com/.well-known/security.txt" }, none] }, new Date());
   assert.equal(r.verdict, "good", "update Expires in site/.well-known/security.txt: " + JSON.stringify(r.findings.filter((f) => f.status !== "good" && f.status !== "info")));
   assert.ok(!titles(r).includes("Expires soon"), "update Expires in site/.well-known/security.txt");
+});
+
+test("hardening: impossible dates, spaces in contacts and links, case in Canonical", () => {
+  assert.equal(parseExpires("2027-02-30T00:00:00Z"), null);
+  assert.equal(parseExpires("2027-06-30T23:59:60Z"), null);
+  assert.equal(parseExpires("2028-02-29T00:00:00Z").toISOString(), "2028-02-29T00:00:00.000Z");
+  assert.ok(titles(run("Contact: tel:+1 555 123 4567\nExpires: 2027-06-01T00:00:00Z\n")).includes("Contact has a space in it"));
+  assert.ok(titles(run("Contact: https://x.example.com/a b\nExpires: 2027-06-01T00:00:00Z\n")).includes("Contact has a space in it"));
+  assert.ok(titles(run("Contact: mailto:a@x.example.com\nExpires: 2027-06-01T00:00:00Z\nPolicy: https://x.example.com/a b\n")).includes("Policy isn't an https link"));
+  assert.equal(run("Contact: tel:+1-555-123-4567\nExpires: 2027-06-01T00:00:00Z\n").verdict, "good");
+  assert.equal(run("Contact: mailto:a@x.example.com\nExpires: 2027-06-01T00:00:00Z\nCanonical: https://X.EXAMPLE.COM:443/.well-known/security.txt\n").verdict, "good");
+});
+
+test("hardening: a space before the colon or at the start of a line gets a hint", () => {
+  const r = run("Contact : mailto:a@x.example.com\n Expires: 2027-06-01T00:00:00Z\n");
+  assert.match(r.findings.find((f) => f.title === "Line 1 isn't a field").detail, /space before the colon/);
+  assert.match(r.findings.find((f) => f.title === "Line 2 isn't a field").detail, /starts with a space/);
+});
+
+test("hardening: things that aren't links never pass as links", () => {
+  for (const v of ["javascript:alert(1)", "data:text/html,<b>x</b>", "file:///etc/passwd", "ftp://x.example.com/p", "//x.example.com/p", "https:/x", ""]) {
+    const r = run(`Contact: ${v}\nExpires: 2027-06-01T00:00:00Z\nPolicy: ${v}\n`);
+    assert.equal(r.verdict, "risk", v);
+  }
+});
+
+test("hardening: accented domains become punycode; hidden characters and private suffixes are refused", () => {
+  assert.equal(cleanDomain("bücher.de"), "xn--bcher-kva.de");
+  assert.equal(cleanDomain("example.co​"), null);
+  assert.equal(cleanDomain("exa‮mple.com"), null);
+  for (const d of ["kubernetes.default.svc", "box.localdomain", "0x7f.0.0.1", "2130706433", "017700000001", "127.1", "[::ffff:127.0.0.1]", "%6c%6f%63%61%6c%68%6f%73%74", "example.com\\@evil.com", "under_score.com", "x".repeat(64) + ".com"]) {
+    assert.equal(cleanDomain(d), null, d);
+  }
 });
