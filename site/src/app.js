@@ -29,7 +29,7 @@ async function runCheck(raw, { push = true } = {}) {
     const res = await fetch(`/api/fetch?domain=${encodeURIComponent(domain)}`, { headers: { accept: "application/json" } });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || !data.ok) {
-      renderError(results, domain, res.status === 400 ? "That isn't a domain this page can check." : "The check didn't finish. Try again in a moment.");
+      renderError(results, domain, res.status === 400 ? "That isn't a domain this page can check." : res.status === 429 ? "That's a lot of checks in a few seconds. Wait ten seconds and try again." : "The check didn't finish. Try again in a moment.");
       setStatus("");
       return;
     }
