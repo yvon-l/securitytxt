@@ -12,6 +12,8 @@ export const PATHS = ["/.well-known/security.txt", "/security.txt"];
 export const MAX_BYTES = 32 * 1024;
 export const MAX_REDIRECTS = 3;
 export const TIMEOUT_MS = 8000;
+// However many redirects, one path never takes longer than this in all.
+export const TOTAL_MS = 15000;
 const UA = "securitytxt-check (+https://securitytxt.kimberly-wood.com)";
 
 // A redirect target we're willing to follow: https, the default port, a public name.
@@ -56,17 +58,20 @@ async function readCapped(res) {
 
 // Fetch one path, following redirects. Errors are fixed words, never a message
 // from the network stack.
-async function fetchOne(start, doFetch, timeoutMs) {
+async function fetchOne(start, doFetch, timeoutMs, totalMs) {
   const chain = [];
   let url = start;
+  const deadline = Date.now() + totalMs;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const left = deadline - Date.now();
+    if (left <= 0) return { url: url.href, chain, error: "timeout" };
     let res;
     try {
       res = await doFetch(url.href, {
         method: "GET",
         redirect: "manual",
         headers: { "user-agent": UA, accept: "text/plain, */*;q=0.1" },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(Math.min(timeoutMs, left)),
       });
     } catch (e) {
       return { url: url.href, chain, error: e && e.name === "TimeoutError" ? "timeout" : "unreachable" };
@@ -92,8 +97,8 @@ async function fetchOne(start, doFetch, timeoutMs) {
   return { url: url.href, chain, error: "too-many-redirects" };
 }
 
-export async function fetchSecurityTxt(domain, { fetch: doFetch = fetch, timeoutMs = TIMEOUT_MS } = {}) {
+export async function fetchSecurityTxt(domain, { fetch: doFetch = fetch, timeoutMs = TIMEOUT_MS, totalMs = TOTAL_MS } = {}) {
   if (!isCheckable(domain)) return { ok: false, error: "bad-domain" };
-  const attempts = await Promise.all(PATHS.map((p) => fetchOne(new URL(`https://${domain}${p}`), doFetch, timeoutMs)));
+  const attempts = await Promise.all(PATHS.map((p) => fetchOne(new URL(`https://${domain}${p}`), doFetch, timeoutMs, totalMs)));
   return { ok: true, domain, attempts };
 }

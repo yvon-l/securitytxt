@@ -16,14 +16,26 @@ export function looksFound(a) {
   if (!t) return false;
   if (/^text\/html/i.test(a.contentType || "") || t.startsWith("<")) return false;
   const p = parse(a.text);
-  return p.signed || p.fields.some((f) => f.known);
+  if (p.signed || p.fields.some((f) => f.known)) return true;
+  // A file whose only fields are badly written ("Contact : ...") is still a
+  // security.txt, just a broken one.
+  return /^\s*(contact|expires|canonical|policy|encryption|acknowledgments|hiring|preferred-languages|csaf)\s*:/im.test(a.text);
 }
 
 export function parseExpires(value) {
   const m = RFC3339.exec(value || "");
   if (!m) return null;
+  const [, y, mo, d, h, mi, sec] = m.map(Number);
+  // Date.parse quietly turns 30 February into 2 March, so check the parts.
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  if (mo < 1 || mo > 12 || d < 1 || d > days || h > 23 || mi > 59 || sec > 59) return null;
   const t = Date.parse(value.toUpperCase());
   return Number.isNaN(t) ? null : new Date(t);
+}
+
+// Two web addresses that differ only in letter case of the host, default port and the like are the same.
+function sameUrl(a, b) {
+  try { return new URL(a).href === new URL(b).href; } catch { return false; }
 }
 
 function scheme(value) {
@@ -32,6 +44,8 @@ function scheme(value) {
 }
 
 function isWebOrUri(value) {
+  // new URL() accepts "https:/x"; a link in security.txt must be written out in full.
+  if (/^https?:/i.test(value) && !/^https?:\/\/[^/\s]/i.test(value)) return false;
   try { new URL(value); return true; } catch { return false; }
 }
 
@@ -88,7 +102,10 @@ export function check(result, now = new Date()) {
 
   // Lines that aren't fields.
   for (const p of parsed.problems) {
-    if (p.kind === "not-a-field") add("broken", `Line ${p.line} isn't a field`, `Each line must be "Name: value", a comment starting with #, or empty. Line ${p.line} reads: ${p.text}`);
+    if (p.kind === "not-a-field") {
+      const hint = /^\s/.test(p.text) ? " It starts with a space, which isn't allowed." : /^[^:\s]+\s+:/.test(p.text) ? " There's a space before the colon, which isn't allowed." : "";
+      add("broken", `Line ${p.line} isn't a field`, `Each line must be "Name: value", a comment starting with #, or empty.${hint} Line ${p.line} reads: ${p.text}`);
+    }
     if (p.kind === "signature-incomplete") add("broken", "The signature is cut off", "The file starts as a signed message, but the signature block is missing or incomplete.");
   }
 
@@ -97,8 +114,9 @@ export function check(result, now = new Date()) {
   if (!contacts.length) add("broken", "No Contact", "Contact is required: an email address (mailto:), a phone number (tel:) or a web page (https://) for reports.");
   for (const c of contacts) {
     const s = scheme(c.value);
-    if (s === "mailto" && EMAILISH.test(c.value.slice(7))) add("good", "Contact", c.value, { line: c.line });
-    else if (s === "tel" || (s === "https" && isWebOrUri(c.value))) add("good", "Contact", c.value, { line: c.line });
+    if (/\s/.test(c.value)) add("broken", "Contact has a space in it", `"${c.value}" can't contain spaces. In a phone number, use - between groups of digits; in a link, %20.`, { line: c.line });
+    else if (s === "mailto" && EMAILISH.test(c.value.slice(7))) add("good", "Contact", c.value, { line: c.line });
+    else if ((s === "tel" && /^tel:\+?[0-9][0-9().-]*$/i.test(c.value)) || (s === "https" && isWebOrUri(c.value))) add("good", "Contact", c.value, { line: c.line });
     else if (s === "http") add("broken", "Contact page isn't https", `${c.value} must start with https://.`, { line: c.line });
     else if (!s && EMAILISH.test(c.value)) add("broken", "Contact is missing mailto:", `Write it as mailto:${c.value}.`, { line: c.line });
     else add("broken", "Contact isn't a usable address", `"${c.value}" isn't a mailto:, tel: or https:// address.`, { line: c.line });
@@ -129,7 +147,7 @@ export function check(result, now = new Date()) {
     if (scheme(c.value) !== "https") add("broken", "Canonical isn't https", `${c.value} must start with https://.`, { line: c.line });
   }
   if (canonicals.length) {
-    const listed = canonicals.some((c) => c.value === fetchedFrom || c.value === file.url);
+    const listed = canonicals.some((c) => sameUrl(c.value, fetchedFrom) || sameUrl(c.value, file.url));
     if (listed) add("good", "Canonical", "Lists the address the file was found at.");
     else add("work", "Canonical doesn't list this address", `It lists ${canonicals.map((c) => c.value).join(", ")}, not ${fetchedFrom}. The standard says not to trust a file whose Canonical doesn't match. Was it copied from another site?`);
   }
@@ -138,7 +156,7 @@ export function check(result, now = new Date()) {
   for (const key of ["policy", "acknowledgments", "hiring", "csaf"]) {
     for (const f of valuesOf(parsed, key)) {
       const s = scheme(f.value);
-      if (s === "https" && isWebOrUri(f.value)) add("info", f.name, f.value, { line: f.line });
+      if (s === "https" && isWebOrUri(f.value) && !/\s/.test(f.value)) add("info", f.name, f.value, { line: f.line });
       else add("broken", `${f.name} isn't an https link`, `"${f.value}" must be a full https:// address.`, { line: f.line });
     }
   }

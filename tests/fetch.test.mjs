@@ -82,3 +82,53 @@ test("refuses requests made from another site's page", async () => {
   const r = await handle(new Request("https://x/api/fetch?domain=good.example.com", { method: "POST" }), { fetch: fakeFetch() });
   assert.equal(r.status, 405);
 });
+
+test("the function refuses every IP form and private suffix itself, not only the page", async () => {
+  for (const d of ["0x7f000001", "0x7f.0.0.1", "2130706433", "017700000001", "127.1", "[::1]", "::ffff:7f00:1", "169.254.169.254", "fd00::1", "kubernetes.default.svc", "printer.home.arpa", "x.onion", "a.localdomain", "EXAMPLE.com.", "exa mple.com", "example.com/../x", "example.com?x", "example.com#x"]) {
+    const asked = [];
+    const { status } = await call(d, {}, asked);
+    assert.equal(status, 400, d);
+    assert.equal(asked.length, 0, d);
+  }
+});
+
+test("redirects: each hop is checked, relative and protocol-relative targets resolve safely", async () => {
+  for (const loc of ["http://good.example.com/x", "https://10.0.0.1/x", "https://[::1]/x", "https://good.example.com:8443/x", "https://a:b@good.example.com/x", "//localhost/x", "https://169.254.169.254/latest/meta-data/", "javascript:alert(1)", "file:///etc/passwd", "https://metadata.google.internal/"]) {
+    const asked = [];
+    const f = async (url) => { asked.push(url); return new Response("", { status: 302, headers: { location: loc } }); };
+    const r = await fetchSecurityTxt("hop.example.com", { fetch: f });
+    assert.equal(r.attempts[0].error, "redirect-refused", loc);
+    assert.equal(asked.length, 2, `${loc}: nothing fetched after the refused redirect`);
+  }
+  assert.equal(allowedUrl("//other.example.org/x", "https://a.example.com/").href, "https://other.example.org/x");
+});
+
+test("only GET to the two fixed paths, with no cookies or credentials of the visitor", async () => {
+  const asked = [];
+  await call("good.example.com", { cookie: "session=secret", authorization: "Bearer x" }, asked);
+  for (const a of asked) {
+    assert.ok(/^https:\/\/good\.example\.com\/(\.well-known\/)?security\.txt$/.test(a.url), a.url);
+    assert.equal(a.init.method, "GET");
+    assert.equal(a.init.headers.cookie, undefined);
+    assert.equal(a.init.headers.authorization, undefined);
+  }
+});
+
+test("a 3xx without Location, odd statuses and a missing body are handled", async () => {
+  const r = await fetchSecurityTxt("odd.example.com", { fetch: async (url) => new Response(null, { status: url.endsWith("/.well-known/security.txt") ? 304 : 204 }) });
+  assert.equal(r.attempts[0].status, 304);
+  assert.equal(r.attempts[1].status, 204);
+  assert.equal(r.attempts[0].text, undefined);
+});
+
+test("bytes that aren't UTF-8 are flagged, not trusted", async () => {
+  const r = await fetchSecurityTxt("latin.example.com", { fetch: async () => new Response(new Uint8Array([0x43, 0x3a, 0x20, 0xe9, 0xff, 0x0a]), { status: 200, headers: { "content-type": "text/plain" } }) });
+  assert.equal(r.attempts[0].utf8, false);
+});
+
+test("a slow chain of redirects stops at the overall limit", async () => {
+  let n = 0;
+  const slow = async () => { await new Promise((r) => setTimeout(r, 40)); return new Response("", { status: 302, headers: { location: `https://slow.example.com/${++n}` } }); };
+  const r = await fetchSecurityTxt("slow.example.com", { fetch: slow, totalMs: 60 });
+  assert.equal(r.attempts[0].error, "timeout");
+});
