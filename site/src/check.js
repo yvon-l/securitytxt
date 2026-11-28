@@ -91,7 +91,7 @@ export function check(result, now = new Date()) {
   if (file.chain.length) {
     const other = !sameHost(file.url, `https://${domain}/`);
     add("info", other ? "Served from another domain" : "Reached through a redirect",
-      `${fetchedFrom} redirects to ${file.url}.${other ? " That's allowed, but check that domain is yours: a researcher can't tell a takeover from a move." : ""}`);
+      `${fetchedFrom} redirects to ${file.url}.${other ? " That's allowed, but check that domain is yours. A researcher can't tell a takeover from a move." : ""}`);
   }
 
   // How it's served.
@@ -112,7 +112,7 @@ export function check(result, now = new Date()) {
 
   // Contact: required, at least once.
   const contacts = valuesOf(parsed, "contact");
-  if (!contacts.length) add("broken", "No Contact", "Contact is required: an email address (mailto:), a phone number (tel:) or a web page (https://) for reports.");
+  if (!contacts.length) add("broken", "No Contact", "Contact is required. Give an email address (mailto:), a phone number (tel:) or a web page (https://) for reports.");
   for (const c of contacts) {
     const s = scheme(c.value);
     if (/\s/.test(c.value)) add("broken", "Contact has a space in it", `"${c.value}" can't contain spaces. In a phone number, use - between groups of digits; in a link, %20.`, { line: c.line });
@@ -182,7 +182,7 @@ export function check(result, now = new Date()) {
   }
 
   // Optional extras worth knowing about.
-  if (!valuesOf(parsed, "policy").length) add("info", "No Policy", "Optional: a link to a page that says how you handle reports and what researchers may test.", { tidy: true });
+  if (!valuesOf(parsed, "policy").length) add("info", "No Policy", "You could add a link to a page that says how you handle reports and what researchers may test. It's optional.", { tidy: true });
   if (parsed.signed && parsed.signatureComplete) add("info", "Signed", "It's signed with OpenPGP. This page doesn't check the signature; you can with gpg --verify.");
   else if (!parsed.signed) add("info", "Not signed", canonicals.length ? "Signing is optional." : "Signing is optional. If you sign it, also add a Canonical line.", { tidy: true });
 
