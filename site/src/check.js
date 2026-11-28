@@ -73,6 +73,12 @@ export function check(result, now = new Date()) {
 
   const wkFound = looksFound(wk);
   const legacyFound = looksFound(legacy);
+  // Neither address answered at all: there's no telling whether a file exists.
+  const noAnswer = (a) => !a || a.error === "timeout" || a.error === "unreachable";
+  if (!wkFound && !legacyFound && noAnswer(wk) && noAnswer(legacy)) {
+    add("info", "Neither address answered", `https://${domain}/.well-known/security.txt ${whatHappened(wk)}. The old location, /security.txt, ${whatHappened(legacy)}. Open https://${domain}/.well-known/security.txt in your own browser to look.`);
+    return { domain, verdict: "unreachable", label: "Couldn't reach this site", line: "The site didn't answer, so there's no way to tell whether it has a security.txt. Some sites don't answer requests from cloud services.", findings, file: null, parsed: null };
+  }
   if (!wkFound && !legacyFound) {
     add("missing", "No security.txt found", `https://${domain}/.well-known/security.txt ${whatHappened(wk)}. The old location, /security.txt, ${whatHappened(legacy)}.`);
     return { domain, verdict: "missing", label: "No security.txt yet", line: "Researchers who find a problem have no listed way to tell you. You can write one below in a couple of minutes.", findings, file: null, parsed: null };

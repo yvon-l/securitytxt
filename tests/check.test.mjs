@@ -117,6 +117,16 @@ test("a web page answering every path isn't a security.txt", () => {
   assert.match(r.findings[0].detail, /web page, not a security.txt/);
 });
 
+test("a site that doesn't answer at all isn't reported as having no file", () => {
+  const r = check({ domain: "proton.com", attempts: [{ error: "timeout", chain: [] }, { error: "unreachable", chain: [] }] }, NOW);
+  assert.equal(r.verdict, "unreachable");
+  assert.equal(r.label, "Couldn't reach this site");
+  assert.match(r.findings[0].detail, /in your own browser/);
+  // A 404 on one address and no answer on the other is still "no file".
+  const m = check({ domain: "x.example.com", attempts: [{ error: "timeout", chain: [] }, { status: 404, chain: [] }] }, NOW);
+  assert.equal(m.verdict, "missing");
+});
+
 test("only at /security.txt, and a redirect to another domain", () => {
   const legacy = check({ domain: "x.example.com", attempts: [none, { ...ok(FILE), url: "https://x.example.com/security.txt" }] }, NOW);
   assert.ok(titles(legacy).includes("Only at the old location"));
