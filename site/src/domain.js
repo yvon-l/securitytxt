@@ -5,6 +5,13 @@ const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 // Names that are never on the public internet.
 const PRIVATE_SUFFIXES = ["localhost", "local", "localdomain", "internal", "intranet", "lan", "home", "corp", "svc", "home.arpa", "arpa", "test", "example", "invalid", "onion"];
 
+// Services that answer any name with the address written inside it
+// (10.0.0.1.nip.io resolves to 10.0.0.1), so they're a way to point at a
+// private network.
+const WILDCARD_DNS = ["nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me", "traefik.me", "localhost.direct", "vcap.me", "lacolhost.com"];
+// An IPv4 address written into a name, with dots or dashes (10.0.0.1, 10-0-0-1).
+const EMBEDDED_IP = /(^|[.-])(25[0-5]|2[0-4]\d|1?\d?\d)([.-])(25[0-5]|2[0-4]\d|1?\d?\d)\3(25[0-5]|2[0-4]\d|1?\d?\d)\3(25[0-5]|2[0-4]\d|1?\d?\d)([.-]|$)/;
+
 // Turn what someone typed or pasted ("https://Example.com/path", "example.com.")
 // into a bare lower-case host name, or null if it isn't one we can check.
 export function cleanDomain(input) {
@@ -34,8 +41,9 @@ export function isCheckable(host) {
   const tld = labels[labels.length - 1];
   if (/^[0-9]+$/.test(tld)) return false; // an IPv4 address, or something like it
   if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(tld)) return false;
-  for (const suffix of PRIVATE_SUFFIXES) {
+  for (const suffix of [...PRIVATE_SUFFIXES, ...WILDCARD_DNS]) {
     if (host === suffix || host.endsWith("." + suffix)) return false;
   }
+  if (EMBEDDED_IP.test(host)) return false;
   return true;
 }
