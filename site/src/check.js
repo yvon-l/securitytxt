@@ -117,7 +117,8 @@ export function check(result, now = new Date()) {
       const date = when.toISOString().slice(0, 10);
       if (when <= now) { expired = true; add("risk", "Expired", `It expired on ${date}. The standard says to treat an expired file as out of date, so researchers may ignore it. Update Expires (and anything else that changed).`, { line: expires[0].line }); }
       else if (days > 366) add("work", "Expires is more than a year away", `It's set to ${date}. The standard recommends less than a year, so the file gets looked at regularly.`, { line: expires[0].line, tidy: true });
-      else if (days < 30) add("work", "Expires soon", `It expires on ${date}, in ${days === 0 ? "less than a day" : `${days} day${days === 1 ? "" : "s"}`}. Update it before then.`, { line: expires[0].line });
+      // Many sites renew automatically every month, so a few weeks left is normal.
+      else if (days < 7) add("work", "Expires soon", `It expires on ${date}, in ${days === 0 ? "less than a day" : `${days} day${days === 1 ? "" : "s"}`}. Update it before then.`, { line: expires[0].line });
       else add("good", "Expires", `${date}, in ${days} days.`, { line: expires[0].line });
     }
   }
@@ -164,7 +165,7 @@ export function check(result, now = new Date()) {
   // Optional extras worth knowing about.
   if (!valuesOf(parsed, "policy").length) add("info", "No Policy", "Optional: a link to a page that says how you handle reports and what researchers may test.", { tidy: true });
   if (parsed.signed && parsed.signatureComplete) add("info", "Signed", "It's signed with OpenPGP. This page doesn't check the signature; you can with gpg --verify.");
-  else if (!parsed.signed) add("info", "Not signed", "Signing is optional. If you sign it, also add a Canonical line.", { tidy: true });
+  else if (!parsed.signed) add("info", "Not signed", canonicals.length ? "Signing is optional." : "Signing is optional. If you sign it, also add a Canonical line.", { tidy: true });
 
   const broken = findings.some((f) => f.status === "broken");
   const work = findings.some((f) => f.status === "work" && !f.tidy);
