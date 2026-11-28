@@ -28,7 +28,7 @@ export function build(form, now = new Date()) {
   const problems = [];
   const out = [];
   const contacts = lines(form.contacts).map(normaliseContact);
-  if (!contacts.length) problems.push("Add at least one contact: an email address, a phone number or an https:// page.");
+  if (!contacts.length) problems.push("Add at least one contact, such as an email address, a phone number or an https:// page.");
   for (const c of contacts) {
     if (!/^(mailto:\S+@\S+|tel:\+?[0-9-]+|https:\/\/\S+)$/i.test(c)) problems.push(`"${c}" isn't an email address, phone number or https:// address.`);
   }
