@@ -28,6 +28,12 @@ export async function startServer(port = 0, { fakeWeb = false } = {}) {
   const deps = fakeWeb ? { fetch: (await import("./fake-web.mjs")).fakeFetch() } : {};
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
+    // Cloudflare's rate limit answers with its own HTML page and a 429.
+    if (url.pathname === "/api/fetch" && url.searchParams.get("domain") === "ratelimited.example.com") {
+      res.writeHead(429, { "content-type": "text/html" });
+      res.end("<title>Access denied</title><h1>Error 1015</h1>");
+      return;
+    }
     if (url.pathname === "/api/fetch") {
       const r = await handle(new Request(url.href, { method: req.method, headers: req.headers }), deps);
       res.writeHead(r.status, Object.fromEntries(r.headers));

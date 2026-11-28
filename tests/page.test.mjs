@@ -82,6 +82,13 @@ test("a hostile file is shown as text and never runs", async () => {
   await ctx.close();
 });
 
+test("a rate-limited check says to wait, in plain words", async () => {
+  const { page, ctx } = await openPage();
+  await checkDomain(page, "ratelimited.example.com");
+  assert.match(await page.textContent("#results"), /Wait ten seconds and try again/);
+  await ctx.close();
+});
+
 test("private names are refused before anything is fetched", async () => {
   const { page, ctx } = await openPage();
   await page.fill("#domain", "localhost");
