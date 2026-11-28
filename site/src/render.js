@@ -32,7 +32,7 @@ function flash(button, word) {
 }
 
 const CHIP_CLASS = { good: "s-good", work: "s-work", broken: "s-broken", risk: "s-risk", info: "s-info", missing: "s-missing" };
-const TONE = { good: "good", work: "work", risk: "risk", missing: "work" };
+const TONE = { good: "good", work: "work", risk: "risk", missing: "work", unreachable: "work" };
 
 function chip(status, tidy) {
   if (status === "work" && tidy) return el("span", { class: "chip s-info", text: "Tidy" });
@@ -47,7 +47,7 @@ function verdictCard(result) {
     el("p", { class: "verdict-domain mono", text: result.domain }),
     el("h2", { id: "verdict-h", class: "verdict-label", text: result.label }),
     el("p", { class: "verdict-line", text: result.line }),
-    top && result.verdict !== "missing" ? el("div", { class: "first-fix" },
+    top && result.verdict !== "missing" && result.verdict !== "unreachable" ? el("div", { class: "first-fix" },
       el("p", { class: "first-fix-h", text: top.tidy ? "Worth tidying" : "Fix this first" }),
       el("p", { class: "first-fix-title", text: top.title }),
       el("p", { class: "first-fix-detail", text: top.detail }),
@@ -86,7 +86,7 @@ export function renderResult(container, result, { onEdit } = {}) {
   copyLink.addEventListener("click", () => copyText(link, copyLink));
   // What the button does depends on the result: nothing to fix on a good file.
   const label = !result.file ? "Write one now" : result.verdict === "good" ? "Edit or renew it" : "Fix it in the generator";
-  const edit = el("button", { type: "button", class: result.verdict === "good" ? "btn" : "btn btn-solid", text: label });
+  const edit = el("button", { type: "button", class: ["good", "unreachable"].includes(result.verdict) ? "btn" : "btn btn-solid", text: label });
   edit.addEventListener("click", () => onEdit && onEdit(result));
   container.append(
     verdictCard(result),
