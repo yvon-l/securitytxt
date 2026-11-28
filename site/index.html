@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>securitytxt · can researchers reach you?</title>
+<meta name="description" content="Check a domain's security.txt against RFC 9116, in plain words, or write one in a couple of minutes. Free and open source.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <header class="site-header">
+    <a class="brand" href="https://kimberly-wood.com/">~/kywood<span>_</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="https://kimberly-wood.com/tools/">Tools</a>
+      <a href="https://github.com/yvon-l/securitytxt">Source</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <p class="prompt">$ securitytxt</p>
+    <h1 class="display h-lg">Can researchers reach you?</h1>
+    <p class="lede">A security.txt file tells people who find a security problem on your site how to report it. Type a domain to check its file against the standard, in plain words, or write a new one below.</p>
+
+    <form id="check" class="check-form" autocomplete="off" novalidate>
+      <label class="sr" for="domain">Domain</label>
+      <input id="domain" name="domain" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="example.com" required>
+      <button class="btn btn-solid" type="submit">Check</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div id="results"></div>
+
+    <section id="generator" class="block" aria-labelledby="gen-h">
+      <h2 id="gen-h" class="block-h">Write a security.txt</h2>
+      <p class="block-lede">Fill in what you have. Only a contact and an expiry date are required. Everything here stays in your browser.</p>
+      <form class="gen" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="g-contacts">Contact <span class="req">required</span></label>
+          <textarea id="g-contacts" rows="2" spellcheck="false" autocapitalize="off" placeholder="security@example.com&#10;https://example.com/report"></textarea>
+          <p class="hint">One per line, most preferred first. An email address, a phone number starting with +, or an https:// page.</p>
+        </div>
+        <div class="field">
+          <label for="g-expires">Expires <span class="req">required</span></label>
+          <input id="g-expires" type="date">
+          <p class="hint">Less than a year away. Put a reminder in your calendar to update it before then.</p>
+        </div>
+        <div class="field">
+          <label for="g-languages">Preferred languages</label>
+          <input id="g-languages" type="text" spellcheck="false" autocapitalize="off" placeholder="en, nl">
+          <p class="hint">Language tags, separated by commas.</p>
+        </div>
+        <div class="field">
+          <label for="g-canonical">Canonical</label>
+          <textarea id="g-canonical" rows="1" spellcheck="false" autocapitalize="off" placeholder="https://example.com/.well-known/security.txt"></textarea>
+          <p class="hint">Where this file lives. Recommended if you sign it.</p>
+        </div>
+        <div class="field">
+          <label for="g-policy">Policy</label>
+          <textarea id="g-policy" rows="1" spellcheck="false" autocapitalize="off" placeholder="https://example.com/security-policy"></textarea>
+          <p class="hint">A page on how you handle reports and what may be tested.</p>
+        </div>
+        <div class="field">
+          <label for="g-encryption">Encryption</label>
+          <textarea id="g-encryption" rows="1" spellcheck="false" autocapitalize="off" placeholder="https://example.com/pgp-key.txt"></textarea>
+          <p class="hint">A link to a public key for encrypted reports, not the key itself.</p>
+        </div>
+        <div class="field">
+          <label for="g-acknowledgments">Acknowledgments</label>
+          <textarea id="g-acknowledgments" rows="1" spellcheck="false" autocapitalize="off" placeholder="https://example.com/hall-of-fame"></textarea>
+        </div>
+        <div class="field">
+          <label for="g-hiring">Hiring</label>
+          <textarea id="g-hiring" rows="1" spellcheck="false" autocapitalize="off" placeholder="https://example.com/jobs"></textarea>
+        </div>
+      </form>
+
+      <ul id="g-problems" class="problems" hidden></ul>
+      <pre id="g-output" class="file mono" aria-live="polite" aria-label="Your security.txt"></pre>
+      <div class="actions">
+        <button id="g-copy" type="button" class="btn btn-solid">Copy</button>
+        <button id="g-download" type="button" class="btn">Download security.txt</button>
+        <span id="g-ready" class="small muted"></span>
+      </div>
+      <div class="publish">
+        <h3>Publishing it</h3>
+        <ol>
+          <li>Put the file at <code class="mono" id="g-where">https://your-domain/.well-known/security.txt</code>.</li>
+          <li>Serve it as <code class="mono">text/plain; charset=utf-8</code>, over https.</li>
+          <li>If you also have one at <code class="mono">/security.txt</code>, make that address redirect to the new one.</li>
+          <li>Check it again here, and update Expires before it runs out.</li>
+        </ol>
+        <p class="small muted">Signing it with OpenPGP is optional. If you sign it, keep the Canonical line.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sees">
+      <h2>What this page sees</h2>
+      <p>To check a domain, this site's small function on Cloudflare fetches its /.well-known/security.txt and /security.txt, the way a researcher would, and passes the answer back to your browser. It doesn't store or log the domains you check. The generator runs entirely in your browser. No cookies, no analytics.</p>
+    </div>
+    <p class="fine">Made by <a href="https://kimberly-wood.com/">K.Y. Wood</a> · <a href="https://github.com/yvon-l/securitytxt">source on GitHub</a> · MIT license · Found a mistake? <a href="https://github.com/yvon-l/securitytxt/issues">Open an issue</a>. Rules from <a href="https://www.rfc-editor.org/rfc/rfc9116">RFC 9116</a>.</p>
+  </footer>
+</div>
+</body>
+</html>
