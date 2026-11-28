@@ -34,7 +34,8 @@ function flash(button, word) {
 const CHIP_CLASS = { good: "s-good", work: "s-work", broken: "s-broken", risk: "s-risk", info: "s-info", missing: "s-missing" };
 const TONE = { good: "good", work: "work", risk: "risk", missing: "work" };
 
-function chip(status) {
+function chip(status, tidy) {
+  if (status === "work" && tidy) return el("span", { class: "chip s-info", text: "Tidy" });
   return el("span", { class: `chip ${CHIP_CLASS[status] || "s-info"}`, text: STATUS_LABEL[status] || status });
 }
 
@@ -60,7 +61,7 @@ function findingsSection(result) {
   return el("section", { class: "block", "aria-labelledby": "find-h" },
     el("h2", { id: "find-h", class: "block-h", text: "What the file says" }),
     el("ul", { class: "findings" }, list.map((f) => el("li", { class: `finding f-${f.status}` },
-      chip(f.status),
+      chip(f.status, f.tidy),
       el("div", {},
         el("p", { class: "finding-title", text: f.line ? `${f.title} (line ${f.line})` : f.title }),
         el("p", { class: "finding-detail", text: f.detail }),
